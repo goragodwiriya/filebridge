@@ -1,0 +1,11 @@
+# Build output
+/build/
+rsrc_windows_*.syso
+
+# OS and editors
+.DS_Store
+Thumbs.db
+*.swp
+*~
+/.idea/
+/.vscode/

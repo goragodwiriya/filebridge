@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=FileBridge
+GenericName=File Transfer
+GenericName[th]=ถ่ายโอนไฟล์
+Comment=Two-panel file manager for this computer, SFTP, FTP and FTPS
+Comment[th]=ตัวจัดการไฟล์สองแผงสำหรับไฟล์ในเครื่อง SFTP FTP และ FTPS
+Exec=filebridge
+Icon=filebridge
+Terminal=false
+Categories=Network;FileTransfer;Utility;
+Keywords=sftp;ftp;ftps;ssh;transfer;upload;
+StartupWMClass=filebridge
