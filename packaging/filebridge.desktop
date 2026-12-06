@@ -8,6 +8,6 @@ Comment[th]=ตัวจัดการไฟล์สองแผงสำห�
 Exec=filebridge
 Icon=filebridge
 Terminal=false
-Categories=Network;FileTransfer;Utility;
+Categories=Network;FileTransfer;
 Keywords=sftp;ftp;ftps;ssh;transfer;upload;
 StartupWMClass=filebridge
