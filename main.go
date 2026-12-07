@@ -4,11 +4,14 @@
 package main
 
 import (
+	"crypto/sha256"
 	"embed"
 	"flag"
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/wailsapp/wails/v2"
@@ -16,6 +19,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/linux"
 
+	"github.com/goragodwiriya/filebridge/internal/fsx"
 	"github.com/goragodwiriya/filebridge/internal/i18n"
 )
 
@@ -25,11 +29,56 @@ var Version = "dev"
 //go:embed all:frontend
 var files embed.FS
 
+type launchOptions struct {
+	configDir string
+	version   bool
+	folder    string
+}
+
+func parseLaunch(args []string, cwd string) (launchOptions, error) {
+	var launch launchOptions
+	flags := flag.NewFlagSet("filebridge", flag.ContinueOnError)
+	flags.StringVar(&launch.configDir, "config", "", "config folder (default: the user config dir/filebridge)")
+	flags.BoolVar(&launch.version, "version", false, "print the version and exit")
+	if err := flags.Parse(args); err != nil {
+		return launch, err
+	}
+	if flags.NArg() > 1 {
+		return launch, fmt.Errorf("expected at most one folder")
+	}
+	if flags.NArg() == 1 {
+		path := flags.Arg(0)
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(cwd, path)
+		}
+		path, err := filepath.Abs(path)
+		if err != nil {
+			return launch, err
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			return launch, err
+		}
+		if !info.IsDir() {
+			return launch, fmt.Errorf("%q is not a folder", path)
+		}
+		launch.folder = fsx.AppPath(path)
+		if filepath.Clean(fsx.OSPath(launch.folder)) != path && runtime.GOOS != "windows" {
+			return launch, fmt.Errorf("cannot represent folder %q in FileBridge", path)
+		}
+	}
+	return launch, nil
+}
+
 func main() {
-	configDir := flag.String("config", "", "config folder (default: the user config dir/filebridge)")
-	showVersion := flag.Bool("version", false, "print the version and exit")
-	flag.Parse()
-	if *showVersion {
+	launch, err := parseLaunch(os.Args[1:], "")
+	if err == flag.ErrHelp {
+		return
+	}
+	if err != nil {
+		fail(err)
+	}
+	if launch.version {
 		fmt.Println("FileBridge", Version)
 		return
 	}
@@ -39,7 +88,7 @@ func main() {
 		fail(err)
 	}
 
-	app, err := NewApp(*configDir)
+	app, err := NewApp(launch.configDir)
 	if err != nil {
 		fail(err)
 	}
@@ -48,6 +97,24 @@ func main() {
 		fail(err)
 	}
 
+	app.pendingFolder = launch.folder
+	var lock *options.SingleInstanceLock
+	if runtime.GOOS == "linux" {
+		// Separate config profiles keep their own windows and transfer queues.
+		profile, err := filepath.Abs(app.store.Dir)
+		if err != nil {
+			fail(err)
+		}
+		lock = &options.SingleInstanceLock{
+			UniqueId: fmt.Sprintf("filebridge_%x", sha256.Sum256([]byte(profile))),
+			OnSecondInstanceLaunch: func(data options.SecondInstanceData) {
+				next, err := parseLaunch(data.Args, data.WorkingDirectory)
+				if err == nil {
+					app.activate(next.folder)
+				}
+			},
+		}
+	}
 	icon, _ := files.ReadFile("frontend/assets/icons/icon-512.png")
 	err = wails.Run(&options.App{
 		Title:     "FileBridge",
@@ -58,11 +125,12 @@ func main() {
 		AssetServer: &assetserver.Options{
 			Handler: handler,
 		},
-		BackgroundColour: app.background(),
-		OnStartup:        app.startup,
-		OnBeforeClose:    app.beforeClose,
-		OnShutdown:       app.shutdown,
-		Bind:             []interface{}{app},
+		BackgroundColour:   app.background(),
+		OnStartup:          app.startup,
+		OnBeforeClose:      app.beforeClose,
+		OnShutdown:         app.shutdown,
+		SingleInstanceLock: lock,
+		Bind:               []interface{}{app},
 		DragAndDrop: &options.DragAndDrop{
 			EnableFileDrop:     true,
 			DisableWebViewDrop: false,

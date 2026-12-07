@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/pkg/browser"
@@ -24,14 +25,16 @@ import (
 // App is the one object the page talks to: every request from the interface
 // is Call(action, payload), answered with JSON-friendly data or an error.
 type App struct {
-	ctx      context.Context
-	store    *config.Store
-	crypto   *config.Crypto
-	sites    *config.Sites
-	hostKeys *config.HostKeys
-	pool     *session.Pool
-	jobs     *transfer.Manager
-	user     string
+	ctx           context.Context
+	store         *config.Store
+	crypto        *config.Crypto
+	sites         *config.Sites
+	hostKeys      *config.HostKeys
+	pool          *session.Pool
+	jobs          *transfer.Manager
+	user          string
+	folderMu      sync.Mutex
+	pendingFolder string
 }
 
 // NewApp opens the config folder and wires the services together.
@@ -76,7 +79,35 @@ func currentUser() string {
 	return "user"
 }
 
-func (a *App) startup(ctx context.Context) { a.ctx = ctx }
+func (a *App) startup(ctx context.Context) {
+	a.folderMu.Lock()
+	defer a.folderMu.Unlock()
+	a.ctx = ctx
+}
+
+func (a *App) activate(folder string) {
+	a.folderMu.Lock()
+	if folder != "" {
+		a.pendingFolder = folder
+	}
+	ctx := a.ctx
+	a.folderMu.Unlock()
+	if ctx != nil {
+		runtime.WindowUnminimise(ctx)
+		runtime.WindowShow(ctx)
+		if folder != "" {
+			runtime.EventsEmit(ctx, "open-folder")
+		}
+	}
+}
+
+func (a *App) takeFolder() string {
+	a.folderMu.Lock()
+	defer a.folderMu.Unlock()
+	folder := a.pendingFolder
+	a.pendingFolder = ""
+	return folder
+}
 
 func (a *App) shutdown(context.Context) {
 	a.jobs.Shutdown()
@@ -141,6 +172,8 @@ func (a *App) Call(action string, payload map[string]any) (any, error) {
 	switch action {
 	case "app.state":
 		return a.appState()
+	case "app.takeFolder":
+		return a.takeFolder(), nil
 	case "app.language":
 		return a.setLanguage(p.str("code"))
 	case "app.theme":

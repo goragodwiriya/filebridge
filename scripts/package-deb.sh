@@ -23,6 +23,9 @@ pkg="$stage/filebridge_${version}_${arch}"
 
 install -Dm755 "$binary" "$pkg/usr/bin/filebridge"
 install -Dm644 "$here/packaging/filebridge.desktop" "$pkg/usr/share/applications/filebridge.desktop"
+for action in filebridge filebridge-here; do
+    install -Dm644 "$here/packaging/$action.nemo_action" "$pkg/usr/share/nemo/actions/$action.nemo_action"
+done
 icons="$here/frontend/assets/icons"
 install -Dm644 "$icons/icon-512.png" "$pkg/usr/share/icons/hicolor/512x512/apps/filebridge.png"
 install -Dm644 "$icons/icon-192.png" "$pkg/usr/share/icons/hicolor/192x192/apps/filebridge.png"

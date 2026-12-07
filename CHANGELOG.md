@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Nemo: right-click an empty spot inside a folder and choose **Open this folder
+  in FileBridge** to show the current folder in the left panel.
+- `make install-user` installs FileBridge, its menu entry and the Nemo actions
+  into `~/.local`.
+
 ## 1.0.0
 
 First release.

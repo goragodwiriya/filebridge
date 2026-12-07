@@ -42,6 +42,13 @@ transfers at once (`FB_BENCH=1 go test ./internal/transfer -run SpeedComparison 
   disk; all drives on Windows), SFTP, FTP or FTPS.
 - Copy or move with the arrow buttons, drag and drop, or <kbd>F5</kbd> / <kbd>F6</kbd>;
   drop files from your system file manager onto a panel to upload them.
+- In Nemo, right-click a folder and choose **Open in FileBridge**, or right-click
+  an empty spot inside a folder and choose **Open this folder in FileBridge**, to
+  show it in the left panel - ready to upload from. FileBridge launches if
+  needed, or the open window switches to that folder. The Linux `.deb` installs
+  both menu actions; `make install-user` installs them into `~/.local`. With the
+  tarball, put `filebridge` on your PATH and copy `filebridge.nemo_action` and
+  `filebridge-here.nemo_action` to `~/.local/share/nemo/actions/`.
 - Background transfer queue with progress, speed, time left, cancel and retry.
 - Conflict policy per transfer: overwrite, only if newer, keep both, or skip.
 - Create, rename, delete and chmod; edit text files in place; view images with

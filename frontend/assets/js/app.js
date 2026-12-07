@@ -66,17 +66,36 @@ function startApp() {
     app.queue = new Queue(onJobFinished);
     app.queue.poll();
 
+    const saved = readLayout();
     wireChrome();
     wireRail();
     wireKeyboard();
     wireDrop();
 
-    const saved = readLayout();
     app.panels.left.fillSites();
     app.panels.right.fillSites();
-    app.panels.left.connect(saved.left.site, saved.left.path);
     app.panels.right.connect(saved.right.site, saved.right.path);
     setFocused(app.panels.left);
+
+    // Subscribe before consuming the launch request so a click during startup
+    // is also delivered. Consume each request once, including across reloads.
+    let initial = true;
+    let pending = Promise.resolve();
+    const openFolder = () => {
+        pending = pending.then(async () => {
+            const folder = await call('app.takeFolder');
+            if (folder) {
+                if (window.innerWidth <= 860) applyMobileSide('left');
+                setFocused(app.panels.left);
+                app.panels.left.connect('local', folder);
+            } else if (initial) {
+                app.panels.left.connect(saved.left.site, saved.left.path);
+            }
+            initial = false;
+        }).catch(notifyError);
+    };
+    window.runtime?.EventsOn('open-folder', openFolder);
+    openFolder();
 }
 
 function readLayout() {

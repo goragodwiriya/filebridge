@@ -1,0 +1,9 @@
+[Nemo Action]
+Name=Open this folder in FileBridge
+Name[th]=เปิดโฟลเดอร์นี้ใน FileBridge
+Exec=filebridge -- %P
+Selection=none
+Extensions=any;
+UriScheme=file
+Icon-Name=filebridge
+Dependencies=filebridge;

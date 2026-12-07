@@ -45,7 +45,7 @@ jobs:
           version=$(cat VERSION)
           dir="filebridge_${version}_linux_${{ matrix.arch }}"
           mkdir -p "build/$dir"
-          cp build/bin/filebridge LICENSE README.md packaging/filebridge.desktop frontend/assets/icons/icon-512.png "build/$dir/"
+          cp build/bin/filebridge LICENSE README.md packaging/filebridge.desktop packaging/filebridge.nemo_action packaging/filebridge-here.nemo_action frontend/assets/icons/icon-512.png "build/$dir/"
           tar -C build -czf "build/$dir.tar.gz" "$dir"
 
       - uses: actions/upload-artifact@v4
