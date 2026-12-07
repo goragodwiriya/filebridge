@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - Nemo: right-click an empty spot inside a folder and choose **Open this folder
   in FileBridge** to show the current folder in the left panel.
